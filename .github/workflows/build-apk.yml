@@ -49,8 +49,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
+      # L'SDK Android è già installato sul runner: basta accettare le licenze
+      # (l'azione android-actions/setup-android falliva cercando il pacchetto "tools").
+      - name: Licenze Android SDK
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -n1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
 
       - name: Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
