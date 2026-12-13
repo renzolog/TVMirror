@@ -12,19 +12,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Funziona in entrambi i casi:
-      #  - repo con i file già estratti (settings.gradle.kts nella radice)
-      #  - repo con solo lo zip caricato così com'è (lo zip viene estratto qui)
+      # Funziona in tutti questi casi:
+      #  - file già estratti (anche dentro una sottocartella, es. TVMirror/)
+      #  - solo lo zip caricato così com'è (anche in una sottocartella)
       - name: Prepara sorgenti
         id: src
         run: |
           set -e
-          if [ -f settings.gradle.kts ] || [ -f settings.gradle ]; then
-            DIR="$PWD"
+          echo "File presenti nel repo:"
+          find . -path ./.git -prune -o -type f -print | head -n 60
+          SETTINGS=$(find . -path ./.git -prune -o \( -name settings.gradle.kts -o -name settings.gradle \) -print | head -n1)
+          if [ -n "$SETTINGS" ]; then
+            DIR=$(cd "$(dirname "$SETTINGS")" && pwd)
           else
-            ZIP=$(ls -1 *.zip 2>/dev/null | head -n1 || true)
+            ZIP=$(find . -path ./.git -prune -o -iname '*.zip' -print | head -n1)
             if [ -z "$ZIP" ]; then
-              echo "Nessun progetto Gradle e nessuno zip trovati nella radice del repo"
+              echo "ERRORE: nessun settings.gradle(.kts) e nessuno zip nel repo (vedi elenco sopra)"
               exit 1
             fi
             echo "Estraggo $ZIP"
@@ -32,7 +35,7 @@ jobs:
             unzip -q "$ZIP" -d "$RUNNER_TEMP/src"
             SETTINGS=$(find "$RUNNER_TEMP/src" -maxdepth 3 \( -name settings.gradle.kts -o -name settings.gradle \) | head -n1)
             if [ -z "$SETTINGS" ]; then
-              echo "settings.gradle(.kts) non trovato nello zip"
+              echo "ERRORE: settings.gradle(.kts) non trovato dentro lo zip"
               exit 1
             fi
             DIR=$(dirname "$SETTINGS")
